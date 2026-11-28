@@ -57,7 +57,7 @@
   .section.ready{color:var(--ready1)}
   .opts{display:flex;flex-direction:column;gap:10px;margin-top:18px}
   .opt{appearance:none;text-align:left;width:100%;border:1px solid var(--line);background:var(--card);color:var(--text);
-    padding:16px 18px;border-radius:18px;font-size:16.5px;cursor:pointer;display:flex;align-items:center;gap:12px;
+    padding:17px 20px;font-family:inherit;border-radius:18px;font-size:16.5px;cursor:pointer;display:flex;align-items:center;gap:12px;
     transition:background .15s,border-color .15s,transform .1s}
   .opt:active{transform:scale(.985)}
   .opt .e{font-size:22px;width:28px;text-align:center;flex:none}
@@ -72,7 +72,7 @@
   .time::-webkit-date-and-time-value{text-align:center}
   .scale{display:flex;justify-content:space-between;gap:8px;margin-top:30px}
   .scale button{appearance:none;flex:1;aspect-ratio:1;border-radius:50%;border:1px solid var(--line);background:var(--card);
-    font-size:28px;cursor:pointer;transition:transform .15s,background .15s,border-color .15s}
+    color:var(--text);font-family:inherit;font-weight:300;font-size:24px;cursor:pointer;transition:transform .15s,background .15s,border-color .15s}
   .scale button.sel{border-color:var(--accent);background:rgba(182,157,255,.2);transform:scale(1.1)}
   .scale-l{display:flex;justify-content:space-between;color:var(--dim);font-size:13px;margin-top:12px}
   textarea{width:100%;margin-top:22px;min-height:140px;border-radius:18px;border:1px solid var(--line);background:var(--card);
@@ -134,40 +134,40 @@ const CONFIG = {
    ============================================================ */
 const Q = [
   {id:"bed", sec:"Sleep", type:"time", def:"23:30",
-   t:"When did you go to bed?", s:"Roughly when the lights went out."},
+   t:"When did you go to bed?", s:"Approximate time you turned the lights off."},
   {id:"wake", sec:"Sleep", type:"time", def:"08:00",
-   t:"And when did you wake up?", s:"The moment you were properly awake."},
+   t:"When did you wake up?", s:"The time you were fully awake."},
   {id:"latency", sec:"Sleep", type:"single", t:"How long did it take you to fall asleep?", o:[
-    ["🌙","Out like a light","under 10 min",5],["😌","10–20 minutes","",15],
-    ["🙃","20–40 minutes","",30],["🐑","Ages","counted all the sheep",50]]},
+    ["","Less than 10 minutes","",5],["","10–20 minutes","",15],
+    ["","20–40 minutes","",30],["","More than 40 minutes","",50]]},
   {id:"wakeups", sec:"Sleep", type:"single", t:"How often did you wake up during the night?", o:[
-    ["😴","Not once","",0],["1️⃣","Once","",1],["2️⃣","Twice","",2],["🔁","3 times or more","",3]]},
-  {id:"restless", sec:"Sleep", type:"single", t:"How restless was your night?", o:[
-    ["🪵","Slept like a log","",  "log"],["🌊","A bit of tossing","","bit"],
-    ["🔄","Lots of tossing & turning","","lots"],["🌪️","Pure chaos","","chaos"]]},
-  {id:"dreams", sec:"Sleep", type:"single", t:"Do you remember dreaming?", s:"Our very scientific REM sensor.", o:[
-    ["🌈","Vivid dreams","","vivid"],["☁️","A little bit","","some"],["⬛","Nothing at all","","none"]]},
+    ["","Not at all","",0],["","Once","",1],["","Twice","",2],["","Three times or more","",3]]},
+  {id:"restless", sec:"Sleep", type:"single", t:"How restful was your sleep?", o:[
+    ["","Very restful","","log"],["","Mostly restful","","bit"],
+    ["","Somewhat restless","","lots"],["","Very restless","","chaos"]]},
+  {id:"dreams", sec:"Sleep", type:"single", t:"Do you remember dreaming?", s:"Dream recall is a rough indicator of REM sleep.", o:[
+    ["","Yes, clearly","","vivid"],["","Vaguely","","some"],["","Not at all","","none"]]},
   {id:"wakefeel", sec:"Sleep", type:"single", t:"How did you wake up?", o:[
-    ["☀️","Naturally, feeling fresh","","natural"],["⏰","Alarm, but fine","","ok"],
-    ["😵‍💫","Alarm, very groggy","","groggy"],["🧟‍♀️","Dragged out of bed","","brutal"]]},
+    ["","Naturally, feeling refreshed","","natural"],["","With an alarm, feeling fine","","ok"],
+    ["","With an alarm, feeling groggy","","groggy"],["","With difficulty, still very tired","","brutal"]]},
   {id:"rested", sec:"Readiness", type:"scale", t:"How rested do you feel right now?",
-   e:["😩","😕","😐","🙂","🤩"], l:["Not at all","Fully"]},
-  {id:"energy", sec:"Readiness", type:"scale", t:"What's your energy level?",
-   e:["🪫","😮‍💨","😐","⚡","🚀"], l:["Empty","Full"]},
+   e:["1","2","3","4","5"], l:["Not at all","Fully rested"]},
+  {id:"energy", sec:"Readiness", type:"scale", t:"How would you rate your energy level?",
+   e:["1","2","3","4","5"], l:["Very low","Very high"]},
   {id:"body", sec:"Readiness", type:"single", t:"How does your body feel?", o:[
-    ["🪶","Fresh & light","","fresh"],["🙂","A little sore","","little"],
-    ["🧱","Quite sore or heavy","","quite"],["🚌","Like I got hit by a bus","","very"]]},
-  {id:"stress", sec:"Readiness", type:"single", t:"How's your head today?", s:"Stress & mental load.", o:[
-    ["🧘‍♀️","Calm","","calm"],["📝","A bit busy","","bit"],["😬","Pretty stressed","","quite"],["🤯","Overloaded","","very"]]},
-  {id:"temp", sec:"Readiness", type:"single", t:"Feeling under the weather?", s:"Our stand-in for the temperature sensor.", o:[
-    ["💪","Nope, all good","","fine"],["🤏","Slightly off","","off"],["🤒","Actually sick","","sick"]]},
+    ["","Fresh","","fresh"],["","Slightly sore","","little"],
+    ["","Noticeably sore or heavy","","quite"],["","Very sore or exhausted","","very"]]},
+  {id:"stress", sec:"Readiness", type:"single", t:"How would you describe your stress level?", o:[
+    ["","Low","","calm"],["","Moderate","","bit"],["","High","","quite"],["","Very high","","very"]]},
+  {id:"temp", sec:"Readiness", type:"single", t:"How do you feel physically overall?", s:"Used in place of the body temperature reading.", o:[
+    ["","Normal","","fine"],["","Slightly unwell","","off"],["","Sick","","sick"]]},
   {id:"activity", sec:"Readiness", type:"single", t:"How active were you yesterday?", o:[
-    ["🛋️","Rest day","","rest"],["🚶‍♀️","Light","some walking","light"],
-    ["🏋️‍♀️","Moderate","a workout or busy day","moderate"],["🏃‍♀️","Intense","hard workout or on my feet all day","intense"]]},
-  {id:"evening", sec:"Readiness", type:"multi", t:"Anything from last night?", s:"Select all that apply.", o:[
-    ["🍷","Alcohol – 1 drink","","alc1"],["🍷","Alcohol – 2 or more","","alc2"],
-    ["🍝","Late big dinner","","meal"],["☕","Caffeine after 4 pm","","caf"],["📱","On my phone in bed till late","","screen"]]},
-  {id:"note", sec:"Readiness", type:"text", t:`Anything you want to tell ${CONFIG.from}?`, s:"Optional 💌"}
+    ["","Rest day","","rest"],["","Light activity","e.g. walking","light"],
+    ["","Moderate activity","e.g. a workout","moderate"],["","High activity","e.g. intense training or a long day on your feet","intense"]]},
+  {id:"evening", sec:"Readiness", type:"multi", t:"Did any of these apply last night?", s:"Select all that apply.", o:[
+    ["","Alcohol (1 drink)","","alc1"],["","Alcohol (2 or more drinks)","","alc2"],
+    ["","Late, heavy meal","","meal"],["","Caffeine after 4 pm","","caf"],["","Screen time in bed","","screen"]]},
+  {id:"note", sec:"Readiness", type:"text", t:`Anything you'd like to tell ${CONFIG.from}?`, s:"Optional."}
 ];
 
 /* ============================================================
@@ -230,7 +230,7 @@ function score(a){
     readyC:[
       ["prev","Previous night",sleep],["energy","Energy",energy],["hrv","HRV balance (est.)",hrv],
       ["recovery","Recovery",recovery],["mental","Mental load",mental],["activity","Activity balance",activity],
-      ["temp","Body temperature (vibes)",temp]
+      ["temp","Body temperature (est.)",temp]
     ].map(([k,n,v,x])=>({k,n,v:R(v),x}))
   };
 }
@@ -253,10 +253,10 @@ const TIPS={
 };
 function insight(r){
   const n=CONFIG.name, s=r.readiness;
-  const head = s>=85?`You're ready for anything today, ${n}. Go get it ✨`
-             : s>=70?`Solid foundation today. Take it at your own pace 🌿`
-             : s>=60?`Ease into the day – a slow morning and an early night would be perfect ☕`
-             :`Your body is asking for a gentle day. Water, snacks, naps – all encouraged 🛌`;
+  const head = s>=85?`You're well recovered today, ${n}. A good day to take on more.`
+             : s>=70?`Solid recovery. You're set for a normal day.`
+             : s>=60?`Slightly below your best. Ease into the day and aim for an earlier night.`
+             :`Your body needs recovery today. Keep things light and prioritise rest.`;
   const weakest=[...r.sleepC,...r.readyC.filter(c=>c.k!=="prev")].sort((x,y)=>x.v-y.v)[0];
   const tip = weakest.v<85 ? TIPS[weakest.k] : "Everything looks balanced – keep doing what you're doing.";
   return {head,tip};
@@ -274,10 +274,10 @@ function welcome(){
   app.innerHTML=`<div class="screen">
     <div class="brand"><b>oura</b>_lite</div>
     <div style="position:relative"><div class="hero-glow"></div><div class="hero-ring"></div></div>
-    <h1>Good morning, ${esc(CONFIG.name)}&nbsp;👋</h1>
-    <p>Your ring is out of battery, so today we're doing it the analog way. ${Q.length} quick questions, then you get your <b style="color:var(--text);font-weight:600">Sleep</b> and <b style="color:var(--text);font-weight:600">Readiness</b> scores.</p>
+    <h1>Good morning, ${esc(CONFIG.name)}</h1>
+    <p>Your ring is out of battery, so today we'll do it manually. ${Q.length} short questions, then you'll get your <b style="color:var(--text);font-weight:600">Sleep</b> and <b style="color:var(--text);font-weight:600">Readiness</b> scores.</p>
     <div class="spacer"></div>
-    ${CONFIG.sheetUrl?`<div style="text-align:center;margin-bottom:14px"><span class="pill">💌 Your answers are shared with ${esc(CONFIG.from)}</span></div>`:""}
+    ${CONFIG.sheetUrl?`<div style="text-align:center;margin-bottom:14px"><span class="pill">Your answers are shared with ${esc(CONFIG.from)}</span></div>`:""}
     <button class="btn" id="go">Let's go</button>
   </div>`;
   document.getElementById("go").onclick=()=>{st.i=0;question()};
@@ -292,13 +292,13 @@ function question(){
   } else if(q.type==="single"||q.type==="multi"){
     body=`<div class="opts">${q.o.map(([e,t,s,v],k)=>{
       const sel=q.type==="multi"?a[q.id].includes(v):a[q.id]===v;
-      return `<button class="opt ${sel?"sel":""}" data-k="${k}"><span class="e">${e}</span><span>${t}${s?`<span class="s">${s}</span>`:""}</span>${q.type==="multi"?`<span class="chk">${sel?"✓":""}</span>`:""}</button>`;
+      return `<button class="opt ${sel?"sel":""}" data-k="${k}">${e?`<span class="e">${e}</span>`:""}<span>${t}${s?`<span class="s">${s}</span>`:""}</span>${q.type==="multi"?`<span class="chk">${sel?"✓":""}</span>`:""}</button>`;
     }).join("")}</div>`;
   } else if(q.type==="scale"){
     body=`<div class="scale">${q.e.map((e,k)=>`<button data-v="${k+1}" class="${a[q.id]===k+1?"sel":""}">${e}</button>`).join("")}</div>
       <div class="scale-l"><span>${q.l[0]}</span><span>${q.l[1]}</span></div>`;
   } else {
-    body=`<textarea id="tx" placeholder="Type something nice (or not)…">${esc(a.note)}</textarea>`;
+    body=`<textarea id="tx" placeholder="Optional note">${esc(a.note)}</textarea>`;
   }
   const needsBtn=q.type==="time"||q.type==="multi"||q.type==="text";
   const btnLabel=last?"See my scores":q.type==="multi"&&!a.evening.length?"None of these":"Next";
@@ -334,7 +334,7 @@ function finish(){
   const r=score(st.a);
   const send=sendToSheet(r);
   app.innerHTML=`<div class="screen"><div class="load"><div class="pulse"></div>
-    <h2>Syncing with your imaginary ring…</h2><p>Crunching the numbers</p></div></div>`;
+    <h2>Calculating your scores</h2><p>Analysing your answers</p></div></div>`;
   setTimeout(()=>results(r,send),1900);
 }
 
@@ -370,9 +370,9 @@ function results(r,send){
     ${CONFIG.note?`<div class="card"><h3>A note from ${esc(CONFIG.from)}</h3><div class="note">${esc(CONFIG.note)}</div></div>`:""}
     <div class="card sleep"><h3>Sleep contributors</h3><div class="contrib">${rows(r.sleepC)}</div></div>
     <div class="card ready"><h3>Readiness contributors</h3><div class="contrib">${rows(r.readyC)}</div></div>
-    ${CONFIG.sheetUrl?`<div class="status"><span class="pill" id="sendst">💌 Sending to ${esc(CONFIG.from)}…</span></div>`:""}
+    ${CONFIG.sheetUrl?`<div class="status"><span class="pill" id="sendst">Sending to ${esc(CONFIG.from)}…</span></div>`:""}
     <button class="btn ghost" id="again" style="margin-top:10px">Start over</button>
-    <div class="tiny">oura_lite · not affiliated with Oura · scores are estimates from your answers<br>made with 💜 by ${esc(CONFIG.from)}</div>
+    <div class="tiny">oura_lite · not affiliated with Oura · scores are estimates from your answers<br>made for ${esc(CONFIG.name)} by ${esc(CONFIG.from)}</div>
   </div>`;
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
     ["s","r"].forEach(id=>{
@@ -383,7 +383,7 @@ function results(r,send){
     app.querySelectorAll(".bar i").forEach((b,k)=>setTimeout(()=>b.style.width=b.dataset.w+"%",300+k*60));
   }));
   document.getElementById("again").onclick=()=>{st.i=-1;welcome();scrollTo(0,0)};
-  if(send) send.then(ok=>{const p=document.getElementById("sendst"); if(p) p.textContent=ok?`💌 Shared with ${CONFIG.from}`:`Couldn't reach ${CONFIG.from}'s sheet – but your scores are here`;});
+  if(send) send.then(ok=>{const p=document.getElementById("sendst"); if(p) p.textContent=ok?`Shared with ${CONFIG.from}`:`Couldn't reach ${CONFIG.from}'s sheet – but your scores are here`;});
 }
 
 function sendToSheet(r){
