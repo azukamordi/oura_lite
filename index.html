@@ -179,9 +179,21 @@
   button.ring:active{transform:scale(.97)}
   .block{margin-top:40px}
   .group-h .est{font-family:var(--sans)!important;font-size:13px;color:var(--mist)}
-  .hyp{margin-top:18px;clip-path:inset(0 100% 0 0);transition:clip-path 1.4s cubic-bezier(.45,0,.2,1)}
+  .hyp{margin-top:10px;clip-path:inset(0 100% 0 0);transition:clip-path 1.4s cubic-bezier(.45,0,.2,1)}
   .hyp.in{clip-path:inset(0 0 0 0)}
-  .hyp-svg{width:100%;height:auto;display:block;overflow:visible}
+  .hyp-svg{width:100%;height:auto;display:block;overflow:visible;touch-action:pan-y;cursor:crosshair;-webkit-user-select:none;user-select:none}
+  .hyp-svg .bars rect{transition:opacity .2s ease}
+  .hyp.scrub .bars rect:not(.on){opacity:.28}
+  .hyp-svg .cur{opacity:0;transition:opacity .2s ease;pointer-events:none}
+  .hyp.scrub .cur{opacity:.9}
+  .readout{position:relative;height:24px;margin-top:16px;font-size:14px}
+  .readout>span{position:absolute;inset:0;display:flex;align-items:center;gap:10px;transition:opacity .2s ease}
+  .ro-idle{color:var(--mist);font-size:13px}
+  .ro-live{opacity:0}
+  .readout.live .ro-idle{opacity:0} .readout.live .ro-live{opacity:1}
+  .ro-live b{font-weight:600;font-variant-numeric:tabular-nums;min-width:44px}
+  .ro-live i{width:9px;height:9px;border-radius:3px}
+  .ro-live em{font-style:normal;color:var(--mist);margin-left:auto;font-variant-numeric:tabular-nums;font-size:13px}
   .hyp-svg .hl{fill:var(--mist);font:12px var(--sans)}
   .hyp-svg .ha{fill:var(--mist);font:11px var(--sans)}
   .legend{display:grid;grid-template-columns:1fr 1fr;column-gap:22px;margin-top:16px}
@@ -618,13 +630,14 @@ function hypSVG(h,bed,wake){
   let conn="",bars="";
   h.segs.forEach((g,i)=>{
     const col=ST.find(z=>z[0]===g.s)[2], x=sx(g.a), w=Math.max(1.5,sx(g.b)-x);
-    bars+=`<rect x="${x.toFixed(1)}" y="${Y[g.s]-BH/2}" width="${w.toFixed(1)}" height="${BH}" rx="3.5" fill="${col}"${g.s==="awake"?' opacity=".9"':""}/>`;
+    bars+=`<rect data-i="${i}" x="${x.toFixed(1)}" y="${Y[g.s]-BH/2}" width="${w.toFixed(1)}" height="${BH}" rx="3.5" fill="${col}"${g.s==="awake"?' opacity=".9"':""}/>`;
     if(i){const p=h.segs[i-1]; conn+=`<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${Y[p.s]}" y2="${Y[g.s]}" stroke="rgba(236,233,244,.18)" stroke-width="1"/>`}
   });
   const grid=ST.map(([k])=>`<line x1="${X0}" x2="${X1}" y1="${Y[k]}" y2="${Y[k]}" stroke="rgba(236,233,244,.07)" stroke-dasharray="2 4"/>`).join("");
   const labels=ST.map(([k,nm])=>`<text x="0" y="${Y[k]+4}" class="hl">${nm}</text>`).join("");
   return `<svg viewBox="0 0 356 146" class="hyp-svg" role="img" aria-label="Estimated sleep stages">${grid}${labels}
-    <g>${conn}${bars}</g>
+    <g class="bars">${conn}${bars}</g>
+    <line class="cur" x1="0" x2="0" y1="0" y2="124" stroke="#ECE9F4" stroke-width="1"/>
     <text x="${X0}" y="142" class="ha">${bed}</text><text x="${X1}" y="142" class="ha" text-anchor="end">${wake}</text></svg>`;
 }
 
@@ -650,7 +663,8 @@ function results(r){
 
     <section class="block">
       <div class="group-h"><h3>Sleep stages</h3><span class="est">Estimated</span></div>
-      <div class="hyp">${hypSVG(h,st.a.bed,st.a.wake)}</div>
+      <div class="readout" id="readout"><span class="ro-idle">Drag across the chart to explore your night</span><span class="ro-live"><b id="roTime"></b><i id="roDot"></i><span id="roStage"></span><em id="roLen"></em></span></div>
+      <div class="hyp" id="hyp">${hypSVG(h,st.a.bed,st.a.wake)}</div>
       <div class="legend">${ST.map(([k,nm,col])=>`<div class="lg"><i style="background:${col}"></i><span class="n">${nm}</span><span class="v">${fmtD(h.tot[k])}</span><span class="p">${Math.round(h.tot[k]/h.tib*100)}%</span></div>`).join("")}</div>
     </section>
 
@@ -691,6 +705,7 @@ function results(r){
     const t=()=>{const o=rw.classList.toggle("open");rw.setAttribute("aria-expanded",o)};
     rw.onclick=t; rw.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();t()}};
   });
+  wireHyp(h);
   document.getElementById("again").onclick=()=>{store.clear();st.i=-1;st.a=fresh();st.ts=null;shot=null;welcome();scrollTo(0,0)};
   document.getElementById("save").onclick=shareNow;
   document.getElementById("shareTop").onclick=shareNow;
@@ -772,6 +787,35 @@ async function makeImage(r,h){
   x.fillStyle=MIST; x.font=`400 28px ${SANS}`; x.textAlign="center";
   x.fillText(`made for ${CONFIG.name} by ${CONFIG.from}`,540,1860);
   return await new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error("no blob")),"image/png"));
+}
+
+/* ---------- scrub the sleep chart ---------- */
+function wireHyp(h){
+  const wrap=document.getElementById("hyp"), svg=wrap.querySelector("svg"), cur=svg.querySelector(".cur"),
+        ro=document.getElementById("readout"), rects=[...svg.querySelectorAll(".bars rect")];
+  const X0=56,X1=356,VW=356, bed=mins(st.a.bed);
+  const clock=m=>{const t=Math.round(bed+m)%1440;return `${String(Math.floor(t/60)).padStart(2,"0")}:${String(t%60).padStart(2,"0")}`};
+  let active=-1, down=false, hideT=null;
+  const show=clientX=>{
+    const b=svg.getBoundingClientRect(), vx=Math.min(X1,Math.max(X0,(clientX-b.left)/b.width*VW));
+    const m=(vx-X0)/(X1-X0)*h.tib, i=Math.max(0,h.segs.findIndex(g=>m>=g.a&&m<=g.b)), g=h.segs[i];
+    cur.setAttribute("x1",vx); cur.setAttribute("x2",vx);
+    wrap.classList.add("scrub"); ro.classList.add("live"); clearTimeout(hideT);
+    document.getElementById("roTime").textContent=clock(m);
+    if(i!==active){
+      active=i; rects.forEach(r=>r.classList.toggle("on",+r.dataset.i===i));
+      const stg=ST.find(z=>z[0]===g.s);
+      document.getElementById("roDot").style.background=stg[2];
+      document.getElementById("roStage").textContent=stg[1];
+      document.getElementById("roLen").textContent=`${clock(g.a)} – ${clock(g.b)}`;
+    }
+  };
+  const hide=()=>{ hideT=setTimeout(()=>{wrap.classList.remove("scrub");ro.classList.remove("live");active=-1;rects.forEach(r=>r.classList.remove("on"))},900) };
+  svg.addEventListener("pointerdown",e=>{down=true;svg.setPointerCapture(e.pointerId);show(e.clientX)});
+  svg.addEventListener("pointermove",e=>{ if(down||e.pointerType==="mouse") show(e.clientX) });
+  svg.addEventListener("pointerup",()=>{down=false;hide()});
+  svg.addEventListener("pointercancel",()=>{down=false;hide()});
+  svg.addEventListener("pointerleave",e=>{ if(e.pointerType==="mouse"&&!down) hide() });
 }
 
 /* one tap: straight into the iOS share sheet (Save Image, WhatsApp, Instagram…);
