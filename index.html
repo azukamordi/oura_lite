@@ -7,6 +7,18 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0F1329">
 <title>oura_lite</title>
+<meta name="description" content="Your Sleep and Readiness scores for today.">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-title" content="oura_lite">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://azukamordi.github.io/oura_lite/">
+<meta property="og:title" content="Good morning, Viola">
+<meta property="og:description" content="Your Sleep and Readiness scores for today.">
+<meta property="og:image" content="https://azukamordi.github.io/oura_lite/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Cormorant+Infant:wght@400;500&family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
@@ -380,6 +392,8 @@ const store={
   clear(){try{localStorage.removeItem(KEY)}catch(e){}}
 };
 const save=()=>store.set({i:st.i,a:st.a});
+const greet=(d=new Date())=>{const h=d.getHours();return h>=4&&h<12?"Good morning":h>=12&&h<18?"Good afternoon":"Good evening"};
+const fmtDate=d=>d.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
 const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
 let busy=false;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -401,7 +415,7 @@ function welcome(){
       </g></g>
       <line x1="0" y1="160" x2="340" y2="160" stroke="rgba(236,233,244,.18)" stroke-width="1"/>
     </svg>
-    <h1>Good morning, ${esc(CONFIG.name)}</h1>
+    <h1>${greet()}, ${esc(CONFIG.name)}</h1>
     <p>Your ring is out of battery, so today we'll do it manually. ${Q.length} short questions, then you'll get your Sleep and Readiness scores.</p>
     <div class="spacer"></div>
     <button class="btn" id="go" style="margin-top:32px">Begin</button>
@@ -528,7 +542,7 @@ document.addEventListener("keydown",e=>{
 function finish(){
   const r=score(st.a);
   sendToSheet(r);
-  store.set({done:true,a:st.a});
+  st.ts=Date.now(); store.set({done:true,a:st.a,ts:st.ts});
   app.innerHTML=`<div class="screen"><div class="load">
     <svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="38" fill="none" stroke="rgba(236,233,244,.1)" stroke-width="2"/>
     <circle class="arc" cx="42" cy="42" r="38" fill="none" stroke="#B7A4EE" stroke-width="2" stroke-linecap="round" stroke-dasharray="239"/></svg>
@@ -623,11 +637,11 @@ const rows=list=>list.map(c=>`<div class="row" role="button" tabindex="0" aria-e
 
 function results(r){
   const ins=insight(r), h=stages(st.a,r);
-  const date=new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
+  const when=new Date(st.ts||Date.now()), date=fmtDate(when), hello=`${greet(when)}, ${esc(CONFIG.name)}`;
   app.innerHTML=`<div class="screen res">
     <div class="res-top"><div class="wordmark"><b>oura</b>_lite</div>
       <button class="icon" id="shareTop" aria-label="Save as image">${shareIcon}</button></div>
-    <div class="res-head"><div class="date">${date}</div><h1>Good morning, ${esc(CONFIG.name)}</h1></div>
+    <div class="res-head"><div class="date">${date}</div><h1>${hello}</h1></div>
     <div class="rings">
       <button class="ring" data-go="sec-s">${dial("s",r.sleep,"#B7A4EE")}<div class="nm">Sleep</div><div class="st">${label(r.sleep)}</div></button>
       <button class="ring" data-go="sec-r">${dial("r",r.readiness,"#F0C6A0")}<div class="nm">Readiness</div><div class="st">${label(r.readiness)}</div></button>
@@ -677,9 +691,9 @@ function results(r){
     const t=()=>{const o=rw.classList.toggle("open");rw.setAttribute("aria-expanded",o)};
     rw.onclick=t; rw.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();t()}};
   });
-  document.getElementById("again").onclick=()=>{store.clear();st.i=-1;st.a=fresh();shot=null;welcome();scrollTo(0,0)};
-  document.getElementById("save").onclick=openSheet;
-  document.getElementById("shareTop").onclick=openSheet;
+  document.getElementById("again").onclick=()=>{store.clear();st.i=-1;st.a=fresh();st.ts=null;shot=null;welcome();scrollTo(0,0)};
+  document.getElementById("save").onclick=shareNow;
+  document.getElementById("shareTop").onclick=shareNow;
   shotPromise=prepareShot(r,h);
   scrollTo(0,0);
 }
@@ -708,15 +722,15 @@ async function makeImage(r,h){
   g=x.createRadialGradient(W/2,690,0,W/2,690,620); g.addColorStop(0,"rgba(183,164,238,.10)"); g.addColorStop(1,"rgba(183,164,238,0)");
   x.fillStyle=g; x.fillRect(0,0,W,H);
   // header
-  const date=new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
+  const when=new Date(st.ts||Date.now()), date=fmtDate(when), hello=`${greet(when)}, ${CONFIG.name}`;
   x.textBaseline="alphabetic"; x.textAlign="left";
   x.font=`600 34px ${SANS}`; x.fillStyle=MOON; x.fillText("oura",96,150);
   const ow=x.measureText("oura").width; x.font=`400 34px ${SANS}`; x.fillStyle=MIST; x.fillText("_lite",96+ow,150);
   x.textAlign="right"; x.fillText(date,984,150);
   // title
   x.textAlign="center"; x.fillStyle=MOON; let fs=100;
-  do{ x.font=`400 ${fs}px ${SER}`; fs-=4 }while(x.measureText(`Good morning, ${CONFIG.name}`).width>880&&fs>50);
-  x.fillText(`Good morning, ${CONFIG.name}`,540,345);
+  do{ x.font=`400 ${fs}px ${SER}`; fs-=4 }while(x.measureText(hello).width>880&&fs>50);
+  x.fillText(hello,540,345);
   // rings
   const ring=(cx,cy,val,col,name)=>{
     const R=172; x.lineCap="round"; x.lineWidth=15;
@@ -758,6 +772,16 @@ async function makeImage(r,h){
   x.fillStyle=MIST; x.font=`400 28px ${SANS}`; x.textAlign="center";
   x.fillText(`made for ${CONFIG.name} by ${CONFIG.from}`,540,1860);
   return await new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error("no blob")),"image/png"));
+}
+
+/* one tap: straight into the iOS share sheet (Save Image, WhatsApp, Instagram…);
+   the preview sheet is only the fallback where file sharing isn't supported */
+function shareNow(){
+  if(shot&&shot.file){
+    let can=false; try{ can=!!(navigator.canShare&&navigator.canShare({files:[shot.file]})) }catch(e){}
+    if(can){ navigator.share({files:[shot.file]}).catch(e=>{ if(e&&e.name!=="AbortError") openSheet() }); return }
+  }
+  openSheet();
 }
 
 /* ---------- bottom sheet with preview + share ---------- */
@@ -827,7 +851,7 @@ function sendToSheet(r){
 (function boot(){
   const v=store.get();
   if(v&&v.a){ st.a={...fresh(),...v.a};
-    if(v.done){ results(score(st.a)); return }
+    if(v.done){ st.ts=v.ts||v.t; results(score(st.a)); return }
     if(v.i>=0&&v.i<Q.length){ st.i=v.i; question(1); return }
   }
   welcome();
