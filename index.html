@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0b14">
+<title>oura_lite</title>
+<style>
+  :root{
+    --bg:#0a0b14; --card:rgba(255,255,255,.055); --card2:rgba(255,255,255,.08);
+    --line:rgba(255,255,255,.09); --text:#f3f2f8; --muted:#9b99b0; --dim:#6d6b80;
+    --sleep1:#8ab4ff; --sleep2:#b69dff; --ready1:#ffd39a; --ready2:#ff9db4;
+    --accent:#b69dff; --good:#9be2c3; --ok:#ffd39a; --warn:#ff9d9d;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Arial,sans-serif;
+    -webkit-font-smoothing:antialiased}
+  body{background:radial-gradient(130% 55% at 50% -12%,#2b2154 0%,#141331 38%,var(--bg) 70%) fixed}
+  #app{max-width:460px;margin:0 auto;min-height:100vh;min-height:100dvh;
+    padding:calc(env(safe-area-inset-top) + 18px) 20px calc(env(safe-area-inset-bottom) + 24px);
+    display:flex;flex-direction:column}
+  .screen{flex:1;display:flex;flex-direction:column;animation:in .45s ease both}
+  @keyframes in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .brand{font-weight:300;letter-spacing:.06em;font-size:15px;color:var(--muted)}
+  .brand b{font-weight:600;color:var(--text)}
+  h1{font-weight:250;font-size:34px;line-height:1.15;margin:0 0 12px;letter-spacing:-.01em}
+  h2{font-weight:300;font-size:26px;line-height:1.2;margin:6px 0 8px;letter-spacing:-.01em}
+  p{color:var(--muted);line-height:1.5;margin:0 0 12px;font-size:16px}
+  .spacer{flex:1}
+  .btn{appearance:none;border:0;width:100%;padding:17px;border-radius:999px;font-size:17px;font-weight:600;
+    background:linear-gradient(90deg,#cbbcff,#9fc0ff);color:#16142b;cursor:pointer;transition:transform .1s,opacity .2s}
+  .btn:active{transform:scale(.98)}
+  .btn.ghost{background:transparent;color:var(--muted);font-weight:500;padding:12px}
+  .btn[disabled]{opacity:.35}
+  .pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);
+    background:var(--card);border:1px solid var(--line);padding:7px 12px;border-radius:999px}
+  /* welcome */
+  .hero-ring{width:170px;height:170px;margin:46px auto 34px;border-radius:50%;position:relative;
+    background:conic-gradient(from 200deg,var(--sleep1),var(--sleep2),var(--ready2),var(--ready1),var(--sleep1));
+    -webkit-mask:radial-gradient(circle,transparent 62%,#000 63%);mask:radial-gradient(circle,transparent 62%,#000 63%);
+    animation:spin 14s linear infinite;opacity:.9}
+  .hero-glow{position:absolute;inset:0;margin:auto;width:170px;height:170px;border-radius:50%;
+    box-shadow:0 0 80px 10px rgba(182,157,255,.25)}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  /* question */
+  .top{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+  .back{appearance:none;border:0;background:var(--card);color:var(--text);width:38px;height:38px;border-radius:50%;
+    font-size:18px;cursor:pointer;flex:none}
+  .back.hidden{visibility:hidden}
+  .progress{flex:1;height:4px;background:var(--line);border-radius:4px;overflow:hidden}
+  .progress i{display:block;height:100%;background:linear-gradient(90deg,var(--sleep1),var(--sleep2));
+    border-radius:4px;transition:width .4s ease}
+  .section{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:600}
+  .section.ready{color:var(--ready1)}
+  .opts{display:flex;flex-direction:column;gap:10px;margin-top:18px}
+  .opt{appearance:none;text-align:left;width:100%;border:1px solid var(--line);background:var(--card);color:var(--text);
+    padding:16px 18px;border-radius:18px;font-size:16.5px;cursor:pointer;display:flex;align-items:center;gap:12px;
+    transition:background .15s,border-color .15s,transform .1s}
+  .opt:active{transform:scale(.985)}
+  .opt .e{font-size:22px;width:28px;text-align:center;flex:none}
+  .opt .s{display:block;color:var(--muted);font-size:13.5px;margin-top:2px}
+  .opt.sel{border-color:var(--accent);background:rgba(182,157,255,.16)}
+  .opt .chk{margin-left:auto;width:22px;height:22px;border-radius:7px;border:1.5px solid var(--dim);flex:none;
+    display:grid;place-items:center;font-size:13px}
+  .opt.sel .chk{background:var(--accent);border-color:var(--accent);color:#16142b}
+  .time{width:100%;margin-top:26px;font-size:46px;font-weight:200;text-align:center;color:var(--text);
+    background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px 10px;
+    font-family:inherit;-webkit-appearance:none;appearance:none;min-height:110px}
+  .time::-webkit-date-and-time-value{text-align:center}
+  .scale{display:flex;justify-content:space-between;gap:8px;margin-top:30px}
+  .scale button{appearance:none;flex:1;aspect-ratio:1;border-radius:50%;border:1px solid var(--line);background:var(--card);
+    font-size:28px;cursor:pointer;transition:transform .15s,background .15s,border-color .15s}
+  .scale button.sel{border-color:var(--accent);background:rgba(182,157,255,.2);transform:scale(1.1)}
+  .scale-l{display:flex;justify-content:space-between;color:var(--dim);font-size:13px;margin-top:12px}
+  textarea{width:100%;margin-top:22px;min-height:140px;border-radius:18px;border:1px solid var(--line);background:var(--card);
+    color:var(--text);font:inherit;font-size:16px;padding:16px;resize:none;outline:none}
+  textarea:focus,.time:focus{border-color:var(--accent);outline:none}
+  .foot{margin-top:20px}
+  /* loading */
+  .load{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+  .pulse{width:120px;height:120px;border-radius:50%;border:2px solid var(--accent);animation:pulse 1.2s ease-in-out infinite;margin-bottom:28px}
+  @keyframes pulse{0%,100%{transform:scale(.85);opacity:.4}50%{transform:scale(1);opacity:1;box-shadow:0 0 50px rgba(182,157,255,.4)}}
+  /* results */
+  .date{color:var(--muted);font-size:14px;margin:4px 0 2px}
+  .rings{display:flex;justify-content:space-around;gap:10px;margin:22px 0 10px}
+  .ring{text-align:center;flex:1}
+  .ring svg{width:100%;max-width:160px;height:auto;display:block;margin:0 auto}
+  .ring .val{font-size:44px;font-weight:200;fill:var(--text)}
+  .ring .lab{font-size:15px;font-weight:600;margin-top:10px}
+  .ring .st{font-size:13px;color:var(--muted);margin-top:3px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;margin-top:14px}
+  .card h3{margin:0 0 4px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;font-weight:600;color:var(--muted)}
+  .insight{font-size:17px;line-height:1.45;color:var(--text);margin:6px 0 0}
+  .tip{font-size:15px;color:var(--muted);margin-top:10px;line-height:1.45}
+  .stats{display:flex;justify-content:space-between;text-align:center;margin-top:4px}
+  .stats div{flex:1}
+  .stats b{display:block;font-size:20px;font-weight:300;margin-bottom:3px}
+  .stats span{font-size:12px;color:var(--muted)}
+  .contrib{margin-top:12px}
+  .row{padding:11px 0;border-top:1px solid var(--line)}
+  .row:first-child{border-top:0}
+  .row .h{display:flex;justify-content:space-between;align-items:baseline;font-size:15px}
+  .row .h em{font-style:normal;font-size:13px;color:var(--muted)}
+  .bar{height:5px;border-radius:5px;background:var(--line);margin-top:8px;overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:5px;width:0;transition:width 1s cubic-bezier(.2,.8,.2,1)}
+  .sleep .bar i{background:linear-gradient(90deg,var(--sleep1),var(--sleep2))}
+  .ready .bar i{background:linear-gradient(90deg,var(--ready1),var(--ready2))}
+  .note{font-size:16px;line-height:1.5;color:var(--text);white-space:pre-wrap}
+  .status{text-align:center;margin-top:18px}
+  .tiny{text-align:center;color:var(--dim);font-size:12px;margin-top:22px;line-height:1.6}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* ============================================================
+   CONFIG – the only part you need to edit
+   ============================================================ */
+const CONFIG = {
+  name: "Viola",
+  from: "Felix",
+  // Paste your Google Apps Script web-app URL here (ends with /exec):
+  sheetUrl: "https://script.google.com/macros/s/AKfycbwkKsM75M4SpMC6lUME7EKuaKqQSvsLWRXF8xpSVfFBcL71e20bHBsky2XecIjDO6JzDQ/exec",
+  // Optional little message shown on the results screen ("" = hidden):
+  note: ""
+};
+
+/* ============================================================
+   QUESTIONS
+   ============================================================ */
+const Q = [
+  {id:"bed", sec:"Sleep", type:"time", def:"23:30",
+   t:"When did you go to bed?", s:"Roughly when the lights went out."},
+  {id:"wake", sec:"Sleep", type:"time", def:"08:00",
+   t:"And when did you wake up?", s:"The moment you were properly awake."},
+  {id:"latency", sec:"Sleep", type:"single", t:"How long did it take you to fall asleep?", o:[
+    ["🌙","Out like a light","under 10 min",5],["😌","10–20 minutes","",15],
+    ["🙃","20–40 minutes","",30],["🐑","Ages","counted all the sheep",50]]},
+  {id:"wakeups", sec:"Sleep", type:"single", t:"How often did you wake up during the night?", o:[
+    ["😴","Not once","",0],["1️⃣","Once","",1],["2️⃣","Twice","",2],["🔁","3 times or more","",3]]},
+  {id:"restless", sec:"Sleep", type:"single", t:"How restless was your night?", o:[
+    ["🪵","Slept like a log","",  "log"],["🌊","A bit of tossing","","bit"],
+    ["🔄","Lots of tossing & turning","","lots"],["🌪️","Pure chaos","","chaos"]]},
+  {id:"dreams", sec:"Sleep", type:"single", t:"Do you remember dreaming?", s:"Our very scientific REM sensor.", o:[
+    ["🌈","Vivid dreams","","vivid"],["☁️","A little bit","","some"],["⬛","Nothing at all","","none"]]},
+  {id:"wakefeel", sec:"Sleep", type:"single", t:"How did you wake up?", o:[
+    ["☀️","Naturally, feeling fresh","","natural"],["⏰","Alarm, but fine","","ok"],
+    ["😵‍💫","Alarm, very groggy","","groggy"],["🧟‍♀️","Dragged out of bed","","brutal"]]},
+  {id:"rested", sec:"Readiness", type:"scale", t:"How rested do you feel right now?",
+   e:["😩","😕","😐","🙂","🤩"], l:["Not at all","Fully"]},
+  {id:"energy", sec:"Readiness", type:"scale", t:"What's your energy level?",
+   e:["🪫","😮‍💨","😐","⚡","🚀"], l:["Empty","Full"]},
+  {id:"body", sec:"Readiness", type:"single", t:"How does your body feel?", o:[
+    ["🪶","Fresh & light","","fresh"],["🙂","A little sore","","little"],
+    ["🧱","Quite sore or heavy","","quite"],["🚌","Like I got hit by a bus","","very"]]},
+  {id:"stress", sec:"Readiness", type:"single", t:"How's your head today?", s:"Stress & mental load.", o:[
+    ["🧘‍♀️","Calm","","calm"],["📝","A bit busy","","bit"],["😬","Pretty stressed","","quite"],["🤯","Overloaded","","very"]]},
+  {id:"temp", sec:"Readiness", type:"single", t:"Feeling under the weather?", s:"Our stand-in for the temperature sensor.", o:[
+    ["💪","Nope, all good","","fine"],["🤏","Slightly off","","off"],["🤒","Actually sick","","sick"]]},
+  {id:"activity", sec:"Readiness", type:"single", t:"How active were you yesterday?", o:[
+    ["🛋️","Rest day","","rest"],["🚶‍♀️","Light","some walking","light"],
+    ["🏋️‍♀️","Moderate","a workout or busy day","moderate"],["🏃‍♀️","Intense","hard workout or on my feet all day","intense"]]},
+  {id:"evening", sec:"Readiness", type:"multi", t:"Anything from last night?", s:"Select all that apply.", o:[
+    ["🍷","Alcohol – 1 drink","","alc1"],["🍷","Alcohol – 2 or more","","alc2"],
+    ["🍝","Late big dinner","","meal"],["☕","Caffeine after 4 pm","","caf"],["📱","On my phone in bed till late","","screen"]]},
+  {id:"note", sec:"Readiness", type:"text", t:`Anything you want to tell ${CONFIG.from}?`, s:"Optional 💌"}
+];
+
+/* ============================================================
+   SCORING (all on the phone)
+   ============================================================ */
+const clamp=(x,a=0,b=100)=>Math.max(a,Math.min(b,x));
+function curve(x,pts){ // piecewise-linear interpolation
+  if(x<=pts[0][0]) return pts[0][1];
+  for(let k=1;k<pts.length;k++){ if(x<=pts[k][0]){const[a,ya]=pts[k-1],[b,yb]=pts[k];return ya+(yb-ya)*(x-a)/(b-a);} }
+  return pts[pts.length-1][1];
+}
+const mins=t=>{const[h,m]=t.split(":").map(Number);return h*60+m};
+const fmtH=m=>`${Math.floor(m/60)}h ${String(Math.round(m%60)).padStart(2,"0")}m`;
+const label=s=>s>=85?"Optimal":s>=70?"Good":"Pay attention";
+const clabel=s=>s>=85?"Optimal":s>=70?"Good":s>=60?"Fair":"Pay attention";
+
+function score(a){
+  const ev=new Set(a.evening||[]);
+  const alc=ev.has("alc2")?2:ev.has("alc1")?1:0;
+  // --- sleep ---
+  let tib=mins(a.wake)-mins(a.bed); if(tib<=0) tib+=1440; tib=Math.min(tib,16*60);
+  const awake=[0,15,30,50][a.wakeups];
+  const tst=Math.max(0,tib-a.latency-awake);
+  const eff=tib?tst/tib:0;
+
+  const total=curve(tst/60,[[3,10],[5,35],[6,55],[7,75],[7.5,85],[8,95],[8.5,100],[9.5,100],[10.5,90],[12,75]]);
+  const efficiency=curve(eff,[[.6,25],[.75,50],[.85,75],[.9,88],[.95,100]]);
+  const latency={5:95,15:95,30:70,50:40}[a.latency];
+  const restfulness=.5*{log:100,bit:75,lots:50,chaos:30}[a.restless]+.5*[100,78,58,40][a.wakeups];
+  const alcPen=[0,10,20][alc];
+  const rem=clamp(.6*{vivid:95,some:75,none:60}[a.dreams]+.4*total-alcPen);
+  const deep=clamp(.5*{natural:100,ok:75,groggy:55,brutal:35}[a.wakefeel]+.3*restfulness+.2*total-alcPen*.5-(ev.has("meal")?5:0));
+  let mid=(mins(a.bed)+tib/2)%1440; if(mid>720) mid-=1440;           // minutes after midnight
+  const dev=mid<120?120-mid:mid>270?mid-270:0;                          // ideal midpoint 2:00–4:30
+  const timing=clamp(100-dev/60*15,30,100);
+
+  const sleep=Math.round(clamp(.35*total+.10*efficiency+.15*restfulness+.10*rem+.10*deep+.10*latency+.10*timing,1,100));
+
+  // --- readiness ---
+  const sc=[0,30,50,70,85,100];
+  const energy=(sc[a.rested]+sc[a.energy])/2;
+  const hrv=clamp(100-[0,15,30][alc]-(ev.has("meal")?10:0)-(ev.has("caf")?10:0)-(ev.has("screen")?5:0),30,100);
+  const recovery={fresh:100,little:85,quite:60,very:40}[a.body];
+  const mental={calm:100,bit:85,quite:60,very:40}[a.stress];
+  const activity={rest:85,light:100,moderate:90,intense:65}[a.activity];
+  const temp={fine:100,off:70,sick:35}[a.temp];
+  let readiness=.25*sleep+.20*energy+.15*hrv+.15*recovery+.10*mental+.05*activity+.10*temp;
+  if(a.temp==="sick") readiness=Math.min(readiness,60);
+  if(a.temp==="off") readiness=Math.min(readiness,80);
+  readiness=Math.round(clamp(readiness,1,100));
+
+  const R=Math.round;
+  return {
+    sleep, readiness, tib, tst, eff,
+    sleepC:[
+      ["total","Total sleep",total,fmtH(tst)],["efficiency","Efficiency",efficiency,R(eff*100)+"%"],
+      ["restfulness","Restfulness",restfulness],["rem","REM sleep",rem],["deep","Deep sleep",deep],
+      ["latency","Latency",latency,a.latency>=50?"40+ min":a.latency+" min"],["timing","Timing",timing]
+    ].map(([k,n,v,x])=>({k,n,v:R(v),x})),
+    readyC:[
+      ["prev","Previous night",sleep],["energy","Energy",energy],["hrv","HRV balance (est.)",hrv],
+      ["recovery","Recovery",recovery],["mental","Mental load",mental],["activity","Activity balance",activity],
+      ["temp","Body temperature (vibes)",temp]
+    ].map(([k,n,v,x])=>({k,n,v:R(v),x}))
+  };
+}
+
+const TIPS={
+  total:"You were a bit short on sleep – an earlier night tonight would really pay off.",
+  efficiency:"Quite a lot of time awake in bed – a calm wind-down before lights out can help.",
+  restfulness:"A restless night. A cooler, darker room and fewer distractions might help.",
+  rem:"Light on dream sleep – short nights and alcohol both eat into REM.",
+  deep:"Deep sleep looks low – daytime movement and no late heavy dinner help.",
+  latency:"It took a while to drift off – try putting the phone away 30 min before bed.",
+  timing:"Your sleep was a bit off your body clock – a regular bedtime helps a lot.",
+  prev:"Last night's sleep is holding you back a little – go easy today.",
+  energy:"Energy could be better – daylight and a short walk early on can wake you up.",
+  hrv:"Last night's habits may have tired your system – lots of water and an easy day.",
+  recovery:"Your body is sore – stretching or a gentle walk instead of a hard workout.",
+  mental:"Your head is full – write the to-do list down and take a breather.",
+  activity:"Big day yesterday – recovery counts as training too.",
+  temp:"You're feeling off – take it really easy today and keep an eye on it."
+};
+function insight(r){
+  const n=CONFIG.name, s=r.readiness;
+  const head = s>=85?`You're ready for anything today, ${n}. Go get it ✨`
+             : s>=70?`Solid foundation today. Take it at your own pace 🌿`
+             : s>=60?`Ease into the day – a slow morning and an early night would be perfect ☕`
+             :`Your body is asking for a gentle day. Water, snacks, naps – all encouraged 🛌`;
+  const weakest=[...r.sleepC,...r.readyC.filter(c=>c.k!=="prev")].sort((x,y)=>x.v-y.v)[0];
+  const tip = weakest.v<85 ? TIPS[weakest.k] : "Everything looks balanced – keep doing what you're doing.";
+  return {head,tip};
+}
+
+/* ============================================================
+   UI
+   ============================================================ */
+const app=document.getElementById("app");
+const st={i:-1,a:{evening:[],note:""}};
+Q.forEach(q=>{if(q.def) st.a[q.id]=q.def});
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function welcome(){
+  app.innerHTML=`<div class="screen">
+    <div class="brand"><b>oura</b>_lite</div>
+    <div style="position:relative"><div class="hero-glow"></div><div class="hero-ring"></div></div>
+    <h1>Good morning, ${esc(CONFIG.name)}&nbsp;👋</h1>
+    <p>Your ring is out of battery, so today we're doing it the analog way. ${Q.length} quick questions, then you get your <b style="color:var(--text);font-weight:600">Sleep</b> and <b style="color:var(--text);font-weight:600">Readiness</b> scores.</p>
+    <div class="spacer"></div>
+    ${CONFIG.sheetUrl?`<div style="text-align:center;margin-bottom:14px"><span class="pill">💌 Your answers are shared with ${esc(CONFIG.from)}</span></div>`:""}
+    <button class="btn" id="go">Let's go</button>
+  </div>`;
+  document.getElementById("go").onclick=()=>{st.i=0;question()};
+}
+
+function question(){
+  const q=Q[st.i], a=st.a, last=st.i===Q.length-1;
+  const pct=Math.round(st.i/Q.length*100);
+  let body="";
+  if(q.type==="time"){
+    body=`<input class="time" type="time" id="tm" value="${a[q.id]}">`;
+  } else if(q.type==="single"||q.type==="multi"){
+    body=`<div class="opts">${q.o.map(([e,t,s,v],k)=>{
+      const sel=q.type==="multi"?a[q.id].includes(v):a[q.id]===v;
+      return `<button class="opt ${sel?"sel":""}" data-k="${k}"><span class="e">${e}</span><span>${t}${s?`<span class="s">${s}</span>`:""}</span>${q.type==="multi"?`<span class="chk">${sel?"✓":""}</span>`:""}</button>`;
+    }).join("")}</div>`;
+  } else if(q.type==="scale"){
+    body=`<div class="scale">${q.e.map((e,k)=>`<button data-v="${k+1}" class="${a[q.id]===k+1?"sel":""}">${e}</button>`).join("")}</div>
+      <div class="scale-l"><span>${q.l[0]}</span><span>${q.l[1]}</span></div>`;
+  } else {
+    body=`<textarea id="tx" placeholder="Type something nice (or not)…">${esc(a.note)}</textarea>`;
+  }
+  const needsBtn=q.type==="time"||q.type==="multi"||q.type==="text";
+  const btnLabel=last?"See my scores":q.type==="multi"&&!a.evening.length?"None of these":"Next";
+  app.innerHTML=`<div class="screen">
+    <div class="top"><button class="back" id="bk">‹</button><div class="progress"><i style="width:${pct}%"></i></div></div>
+    <div class="section ${q.sec==="Readiness"?"ready":""}">${q.sec} · ${st.i+1}/${Q.length}</div>
+    <h2>${q.t}</h2>${q.s?`<p>${q.s}</p>`:""}
+    ${body}
+    <div class="spacer"></div>
+    ${needsBtn?`<div class="foot"><button class="btn" id="nx">${btnLabel}</button></div>`:""}
+  </div>`;
+  document.getElementById("bk").onclick=()=>{st.i--; st.i<0?welcome():question()};
+  const next=()=>{ if(last) finish(); else {st.i++;question()} };
+  if(q.type==="time"){ const tm=document.getElementById("tm"); tm.onchange=tm.oninput=()=>{if(tm.value)a[q.id]=tm.value}; }
+  if(q.type==="text"){ const tx=document.getElementById("tx"); tx.oninput=()=>a.note=tx.value; }
+  app.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
+    const v=q.o[+b.dataset.k][3];
+    if(q.type==="single"){ a[q.id]=v; app.querySelectorAll(".opt").forEach(x=>x.classList.remove("sel")); b.classList.add("sel"); setTimeout(next,260); }
+    else{
+      let arr=a[q.id];
+      if(arr.includes(v)) arr=arr.filter(x=>x!==v);
+      else { arr=[...arr,v]; if(v==="alc1") arr=arr.filter(x=>x!=="alc2"); if(v==="alc2") arr=arr.filter(x=>x!=="alc1"); }
+      a[q.id]=arr; question();
+    }
+  });
+  app.querySelectorAll(".scale button").forEach(b=>b.onclick=()=>{
+    a[q.id]=+b.dataset.v; app.querySelectorAll(".scale button").forEach(x=>x.classList.remove("sel")); b.classList.add("sel"); setTimeout(next,280);
+  });
+  const nx=document.getElementById("nx"); if(nx) nx.onclick=next;
+}
+
+function finish(){
+  const r=score(st.a);
+  const send=sendToSheet(r);
+  app.innerHTML=`<div class="screen"><div class="load"><div class="pulse"></div>
+    <h2>Syncing with your imaginary ring…</h2><p>Crunching the numbers</p></div></div>`;
+  setTimeout(()=>results(r,send),1900);
+}
+
+function ringSVG(id,val,c1,c2){
+  const r=62,C=2*Math.PI*r;
+  return `<svg viewBox="0 0 160 160"><defs><linearGradient id="g${id}" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs>
+    <circle cx="80" cy="80" r="${r}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="9"/>
+    <circle id="rc${id}" cx="80" cy="80" r="${r}" fill="none" stroke="url(#g${id})" stroke-width="9" stroke-linecap="round"
+      stroke-dasharray="${C}" stroke-dashoffset="${C}" transform="rotate(-90 80 80)"
+      style="transition:stroke-dashoffset 1.6s cubic-bezier(.2,.8,.2,1)" data-to="${C*(1-val/100)}"/>
+    <text id="rv${id}" x="80" y="80" text-anchor="middle" dominant-baseline="central" class="val">0</text></svg>`;
+}
+const rows=list=>list.map(c=>`<div class="row"><div class="h"><span>${c.n}</span><em>${c.x?c.x+" · ":""}${clabel(c.v)}</em></div>
+  <div class="bar"><i data-w="${c.v}"></i></div></div>`).join("");
+
+function results(r,send){
+  const ins=insight(r);
+  const date=new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
+  app.innerHTML=`<div class="screen">
+    <div class="brand"><b>oura</b>_lite</div>
+    <div class="date">${date}</div>
+    <h2 style="margin-top:2px">Good morning, ${esc(CONFIG.name)}</h2>
+    <div class="rings">
+      <div class="ring">${ringSVG("s",r.sleep,"#8ab4ff","#b69dff")}<div class="lab">Sleep</div><div class="st">${label(r.sleep)}</div></div>
+      <div class="ring">${ringSVG("r",r.readiness,"#ffd39a","#ff9db4")}<div class="lab">Readiness</div><div class="st">${label(r.readiness)}</div></div>
+    </div>
+    <div class="card"><h3>Today</h3><p class="insight">${ins.head}</p><div class="tip">${ins.tip}</div></div>
+    <div class="card"><div class="stats">
+      <div><b>${fmtH(r.tst)}</b><span>Total sleep</span></div>
+      <div><b>${fmtH(r.tib)}</b><span>Time in bed</span></div>
+      <div><b>${Math.round(r.eff*100)}%</b><span>Efficiency</span></div></div></div>
+    ${CONFIG.note?`<div class="card"><h3>A note from ${esc(CONFIG.from)}</h3><div class="note">${esc(CONFIG.note)}</div></div>`:""}
+    <div class="card sleep"><h3>Sleep contributors</h3><div class="contrib">${rows(r.sleepC)}</div></div>
+    <div class="card ready"><h3>Readiness contributors</h3><div class="contrib">${rows(r.readyC)}</div></div>
+    ${CONFIG.sheetUrl?`<div class="status"><span class="pill" id="sendst">💌 Sending to ${esc(CONFIG.from)}…</span></div>`:""}
+    <button class="btn ghost" id="again" style="margin-top:10px">Start over</button>
+    <div class="tiny">oura_lite · not affiliated with Oura · scores are estimates from your answers<br>made with 💜 by ${esc(CONFIG.from)}</div>
+  </div>`;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    ["s","r"].forEach(id=>{
+      const c=document.getElementById("rc"+id); c.style.strokeDashoffset=c.dataset.to;
+      const el=document.getElementById("rv"+id), to=id==="s"?r.sleep:r.readiness, t0=performance.now();
+      (function tick(t){const p=Math.min(1,(t-t0)/1600),e=1-Math.pow(1-p,3);el.textContent=Math.round(to*e);if(p<1)requestAnimationFrame(tick)})(t0);
+    });
+    app.querySelectorAll(".bar i").forEach((b,k)=>setTimeout(()=>b.style.width=b.dataset.w+"%",300+k*60));
+  }));
+  document.getElementById("again").onclick=()=>{st.i=-1;welcome();scrollTo(0,0)};
+  if(send) send.then(ok=>{const p=document.getElementById("sendst"); if(p) p.textContent=ok?`💌 Shared with ${CONFIG.from}`:`Couldn't reach ${CONFIG.from}'s sheet – but your scores are here`;});
+}
+
+function sendToSheet(r){
+  if(!CONFIG.sheetUrl) return null;
+  const a=st.a, ev=new Set(a.evening);
+  const payload={
+    submitted:new Date().toLocaleString("de-DE"),
+    test:/[?&]test\b/.test(location.search)?"yes":"",
+    sleep_score:r.sleep, readiness_score:r.readiness,
+    bedtime:a.bed, wake_time:a.wake, total_sleep:fmtH(r.tst), time_in_bed:fmtH(r.tib), efficiency_pct:Math.round(r.eff*100),
+    fall_asleep_min:a.latency, wakeups:a.wakeups, restless:a.restless, dreams:a.dreams, woke_up:a.wakefeel,
+    rested_1to5:a.rested, energy_1to5:a.energy, body:a.body, stress:a.stress, under_weather:a.temp, activity:a.activity,
+    alcohol:ev.has("alc2")?"2+":ev.has("alc1")?"1":"0", late_dinner:ev.has("meal")?"yes":"", late_caffeine:ev.has("caf")?"yes":"", phone_in_bed:ev.has("screen")?"yes":"",
+    note:a.note
+  };
+  r.sleepC.forEach(c=>payload["s_"+c.k]=c.v);
+  r.readyC.forEach(c=>payload["r_"+c.k]=c.v);
+  return fetch(CONFIG.sheetUrl,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(payload)})
+    .then(()=>true).catch(()=>false);
+}
+
+welcome();
+</script>
+</body>
+</html>
