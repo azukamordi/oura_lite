@@ -166,7 +166,7 @@
   .note .msg{font-family:var(--serif);font-style:italic;font-size:21px;line-height:1.4;white-space:pre-wrap}
 
   .end{text-align:center;margin-top:40px}
-  .credit{font-size:13px;color:var(--mist);margin-top:18px;letter-spacing:.01em}
+  
 
 
   /* results v2 */
@@ -207,8 +207,17 @@
   .row.open .more{grid-template-rows:1fr}
   .more>div{overflow:hidden}
   .more p{font-size:14px;line-height:1.5;padding-top:12px;max-width:52ch}
-  .end .btn{margin-bottom:8px}
-  .end .link{margin-top:6px}
+  .end{margin-top:48px;text-align:center}
+  .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .actions .btn{display:flex;align-items:center;justify-content:center;gap:9px;height:54px;font-size:15.5px}
+  .actions .btn svg{width:18px;height:18px;flex:none}
+  .btn.secondary{background:rgba(236,233,244,.06);color:var(--moon);box-shadow:inset 0 0 0 1px var(--line);transition:background .2s,box-shadow .2s,transform .12s,color .2s}
+  .btn.secondary:active{background:rgba(236,233,244,.1)}
+  .btn.secondary.armed{background:rgba(240,198,160,.12);box-shadow:inset 0 0 0 1px rgba(240,198,160,.5);color:var(--dawn)}
+  .btn.secondary.armed span{font-size:14px}
+  .credit{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:44px;padding-top:28px;border-top:1px solid var(--line);
+    font-size:13px;color:var(--mist);letter-spacing:.01em}
+  .credit svg{width:40px;height:18px}
 
   /* sheet */
   .sheet-wrap{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center}
@@ -249,6 +258,7 @@
 const CONFIG = {
   name: "Viola",
   from: "Felix",
+  signature: "Felix Azuka Mordi",
   // Google Apps Script web-app URL (ends with /exec):
   sheetUrl: "https://script.google.com/macros/s/AKfycbwkKsM75M4SpMC6lUME7EKuaKqQSvsLWRXF8xpSVfFBcL71e20bHBsky2XecIjDO6JzDQ/exec",
   // Optional message shown on the results screen ("" = hidden):
@@ -677,9 +687,12 @@ function results(r){
     <div class="group sleep" id="sec-s"><div class="group-h"><h3>Sleep</h3><span>${r.sleep}</span></div>${rows(r.sleepC)}</div>
     <div class="group ready" id="sec-r"><div class="group-h"><h3>Readiness</h3><span>${r.readiness}</span></div>${rows(r.readyC)}</div>
     <div class="end">
-      <button class="btn" id="save">Save as image</button>
-      <button class="link" id="again">Start over</button>
-      <div class="credit">made for ${esc(CONFIG.name)} by ${esc(CONFIG.from)}</div>
+      <div class="actions">
+        <button class="btn secondary" id="again"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10a6.5 6.5 0 1 0 2-4.7"/><path d="M3.5 3.5v3.2h3.2"/></svg><span>Start over</span></button>
+        <button class="btn" id="save"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.5v9.5M6.8 5.7 10 2.5l3.2 3.2"/><path d="M6 9H5a1 1 0 0 0-1 1v6.5a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V10a1 1 0 0 0-1-1h-1"/></svg><span>Save image</span></button>
+      </div>
+      <div class="credit"><svg viewBox="0 0 40 18" aria-hidden="true"><path d="M8 16a12 12 0 0 1 24 0" fill="none" stroke="url(#cg)" stroke-width="1.4" stroke-linecap="round"/><line x1="2" y1="16.3" x2="38" y2="16.3" stroke="rgba(236,233,244,.25)" stroke-width="1"/><defs><linearGradient id="cg" x1="0" x2="1"><stop offset="0" stop-color="#B7A4EE"/><stop offset="1" stop-color="#F0C6A0"/></linearGradient></defs></svg>
+        made for ${esc(CONFIG.name)} by ${esc(CONFIG.signature)}</div>
     </div>
   </div>`;
 
@@ -706,7 +719,12 @@ function results(r){
     rw.onclick=t; rw.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();t()}};
   });
   wireHyp(h);
-  document.getElementById("again").onclick=()=>{store.clear();st.i=-1;st.a=fresh();st.ts=null;shot=null;welcome();scrollTo(0,0)};
+  const again=document.getElementById("again"); let armed=null;
+  again.onclick=()=>{
+    if(!armed){ again.classList.add("armed"); again.querySelector("span").textContent="Tap again to restart";
+      armed=setTimeout(()=>{armed=null;again.classList.remove("armed");again.querySelector("span").textContent="Start over"},3000); return }
+    clearTimeout(armed); store.clear();st.i=-1;st.a=fresh();st.ts=null;shot=null;welcome();scrollTo(0,0);
+  };
   document.getElementById("save").onclick=shareNow;
   document.getElementById("shareTop").onclick=shareNow;
   shotPromise=prepareShot(r,h);
@@ -785,7 +803,7 @@ async function makeImage(r,h){
   });
   // footer
   x.fillStyle=MIST; x.font=`400 28px ${SANS}`; x.textAlign="center";
-  x.fillText(`made for ${CONFIG.name} by ${CONFIG.from}`,540,1860);
+  x.fillText(`made for ${CONFIG.name} by ${CONFIG.signature}`,540,1860);
   return await new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error("no blob")),"image/png"));
 }
 
